@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>¿Quieres ser mi novia?</title>
+  <style>
+    :root{
+      --bg:#f7f3ef;
+      --card:#ffffff;
+      --accent:#ff6b81;
+      --text:#222;
+    }
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      box-sizing:border-box;
+    }
+    .card{
+      width:720px;
+      max-width:96%;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.12);
+      padding:28px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+    h1{margin:0 0 12px;font-size:28px;letter-spacing:0.4px}
+    .images{
+      display:flex;
+      gap:18px;
+      justify-content:center;
+      margin-bottom:18px;
+      position:relative;
+      height:140px;
+    }
+    /* efecto flotante con keyframes */
+    .float {
+      animation: floatY 4s ease-in-out infinite;
+      transition: transform .2s ease;
+    }
+    .float.slow { animation-duration:6s; }
+    @keyframes floatY {
+      0% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-10px) rotate(1deg); }
+      100% { transform: translateY(0px) rotate(-1deg); }
+    }
+
+    .images img{width:120px;height:120px;object-fit:cover;border-radius:12px;border:4px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,0.08); position:relative;}
+    .buttons{
+      margin-top:8px;
+      display:flex;
+      gap:18px;
+      justify-content:center;
+      align-items:center;
+      height:120px;
+      position:relative;
+    }
+    .btn{
+      padding:14px 28px;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+      font-weight:700;
+      font-size:18px;
+      transition:transform .12s ease, background .12s ease;
+      user-select:none;
+      position:relative;
+    }
+    .btn:active{transform:scale(.98)}
+    .btn-si{
+      background:linear-gradient(90deg,#6ee7b7,#34d399);
+      color:#063;
+      box-shadow:0 8px 20px rgba(52,211,153,0.18);
+    }
+    .btn-no{
+      background:linear-gradient(90deg,#ffd1dc,#ff8fab);
+      color:#6b0426;
+      box-shadow:0 8px 20px rgba(255,139,171,0.18);
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+    }
+    /* overlay oso */
+    .overlay{
+      position:absolute;
+      inset:0;
+      background:rgba(0,0,0,0.6);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .25s ease;
+    }
+    .overlay.show{opacity:1;pointer-events:auto}
+    .bear-card{
+      background:#fff;
+      padding:18px;
+      border-radius:14px;
+      text-align:center;
+      max-width:90%;
+      box-shadow:0 20px 40px rgba(0,0,0,0.25);
+      transform:scale(.9);
+      transition:transform .25s ease;
+    }
+    .overlay.show .bear-card{ transform:scale(1); }
+    .bear-card img{max-width:320px;width:100%;height:auto;border-radius:10px}
+    .close{
+      margin-top:12px;
+      display:inline-block;
+      padding:8px 14px;
+      border-radius:8px;
+      background:#eee;
+      cursor:pointer;
+      font-weight:600;
+    }
+    @media (max-width:520px){
+      .images img{width:86px;height:86px}
+      .btn{font-size:16px;padding:12px 20px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <h1>¿QUIERES SER MI NOVIA?</h1>
+
+      <div class="images" aria-hidden="true" id="imagesArea">
+        <img src="chica.jpeg" alt="chica" id="imgGirl" class="float">
+        <img src="chico.jpeg" alt="chico" id="imgBoy" class="float slow">
+      </div>
+
+      <div class="buttons" id="buttonsArea">
+        <button class="btn btn-si" id="yesBtn">SÍ ❤️</button>
+        <button class="btn btn-no" id="noBtn">NO 😊</button>
+      </div>
+
+      <div class="overlay" id="overlay" role="dialog" aria-hidden="true">
+        <div class="bear-card">
+          <img src="oso.avif" alt="oso feliz" id="bearImg">
+          <div class="close" id="closeOverlay">Cerrar</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Elementos
+    const noBtn = document.getElementById('noBtn');
+    const yesBtn = document.getElementById('yesBtn');
+    const buttonsArea = document.getElementById('buttonsArea');
+    const overlay = document.getElementById('overlay');
+    const closeOverlay = document.getElementById('closeOverlay');
+    const imagesArea = document.getElementById('imagesArea');
+    const imgGirl = document.getElementById('imgGirl');
+    const imgBoy = document.getElementById('imgBoy');
+
+    // Mantener posición inicial centrada
+    function centerNoButton(){
+      noBtn.style.left = '50%';
+      noBtn.style.top = '50%';
+      noBtn.style.transform = 'translateX(-50%) translateY(-50%)';
+      noBtn.style.position = 'absolute';
+    }
+
+    // Inicializar
+    centerNoButton();
+
+    // Mover botón NO a una posición aleatoria dentro del área visible
+    function moveNoButtonRandom() {
+      const areaRect = buttonsArea.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+
+      const padding = 8;
+      const maxX = Math.max(areaRect.width - btnRect.width - padding, 0);
+      const maxY = Math.max(areaRect.height - btnRect.height - padding, 0);
+
+      const randX = Math.floor(Math.random() * (maxX + 1));
+      const randY = Math.floor(Math.random() * (maxY + 1));
+
+      noBtn.style.left = randX + 'px';
+      noBtn.style.top = randY + 'px';
+      noBtn.style.transform = 'none';
+      noBtn.style.position = 'absolute';
+    }
+
+    // Cuando el cursor se acerca al botón NO, se mueve
+    function handleMouseMove(e){
+      const rect = noBtn.getBoundingClientRect();
+      const distanceX = e.clientX - (rect.left + rect.width/2);
+      const distanceY = e.clientY - (rect.top + rect.height/2);
+      const distance = Math.hypot(distanceX, distanceY);
+
+      if (distance < 120) {
+        moveNoButtonRandom();
+        // al moverse el botón, también hacemos que las imágenes se desplacen ligeramente
+        jitterImages();
+      }
+    }
+
+    // Efecto: desplazar imágenes aleatoriamente y suavemente (pequeño "baile")
+    function jitterImages() {
+      const maxShift = 18; // px
+      const gx = (Math.random() - 0.5) * maxShift;
+      const gy = (Math.random() - 0.5) * maxShift;
+      const bx = (Math.random() - 0.5) * maxShift;
+      const by = (Math.random() - 0.5) * maxShift;
+
+      imgGirl.style.transition = 'transform 400ms ease';
+      imgBoy.style.transition = 'transform 400ms ease';
+
+      imgGirl.style.transform = `translate(${gx}px, ${gy}px)`;
+      imgBoy.style.transform = `translate(${bx}px, ${by}px)`;
+
+      // volver a la animación flotante después de un tiempo
+      setTimeout(() => {
+        imgGirl.style.transform = '';
+        imgBoy.style.transform = '';
+      }, 600);
+    }
+
+    // Para pantallas táctiles: mover al tocar el botón NO
+    function handleTouchStart(e){
+      moveNoButtonRandom();
+      jitterImages();
+    }
+
+    // Evitar que el botón NO sea clickeable fácilmente
+    noBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      moveNoButtonRandom();
+      jitterImages();
+    });
+
+    // Eventos
+    document.addEventListener('mousemove', handleMouseMove);
+    noBtn.addEventListener('touchstart', handleTouchStart, {passive:true});
+
+    // Botón SÍ: mostrar overlay con oso
+    yesBtn.addEventListener('click', () => {
+      overlay.classList.add('show');
+      overlay.setAttribute('aria-hidden','false');
+      // animación extra: agrandar imágenes y centrar
+      imgGirl.style.transform = 'scale(1.06) translateY(-6px)';
+      imgBoy.style.transform = 'scale(1.06) translateY(-6px)';
+    });
+
+    // Cerrar overlay
+    closeOverlay.addEventListener('click', () => {
+      overlay.classList.remove('show');
+      overlay.setAttribute('aria-hidden','true');
+      imgGirl.style.transform = '';
+      imgBoy.style.transform = '';
+    });
+
+    // Si el usuario hace click fuera del card dentro del overlay, cerrar
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        overlay.classList.remove('show');
+        overlay.setAttribute('aria-hidden','true');
+        imgGirl.style.transform = '';
+        imgBoy.style.transform = '';
+      }
+    });
+
+    // Ajustar posición del botón NO cuando se redimensiona la ventana
+    window.addEventListener('resize', () => {
+      const left = noBtn.style.left;
+      if (!left || left.endsWith('%')) {
+        centerNoButton();
+      } else {
+        const areaRect = buttonsArea.getBoundingClientRect();
+        const btnRect = noBtn.getBoundingClientRect();
+        let leftPx = parseFloat(noBtn.style.left || 0);
+        let topPx = parseFloat(noBtn.style.top || 0);
+        leftPx = Math.min(leftPx, Math.max(areaRect.width - btnRect.width - 8, 0));
+        topPx = Math.min(topPx, Math.max(areaRect.height - btnRect.height - 8, 0));
+        noBtn.style.left = leftPx + 'px';
+        noBtn.style.top = topPx + 'px';
+      }
+    });
+
+    // Hover timer para mover si se mantiene el cursor
+    let hoverTimer = null;
+    noBtn.addEventListener('mouseenter', () => {
+      hoverTimer = setTimeout(() => { moveNoButtonRandom(); jitterImages(); }, 700);
+    });
+    noBtn.addEventListener('mouseleave', () => {
+      clearTimeout(hoverTimer);
+      hoverTimer = null;
+    });
+
+    // Accesibilidad: permitir activar Sí con Enter/Space
+    yesBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        yesBtn.click();
+      }
+    });
+    noBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        moveNoButtonRandom();
+      }
+    });
+  </script>
+</body>
+</html>
